@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { giveawaysStore, requireHost, json } = require('./_utils');
+const { giveawaysStore, requireHost, notifyTelegram, json } = require('./_utils');
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return json(200, {});
@@ -44,6 +44,12 @@ exports.handler = async (event) => {
   const index = (await store.get('__index', { type: 'json' }).catch(() => null)) || [];
   index.unshift(id);
   await store.setJSON('__index', index);
+
+  const siteUrl = process.env.PUBLIC_SITE_URL;
+  await notifyTelegram(
+    `🎉 *New raffle live: ${giveaway.name}*\nEnds: ${new Date(giveaway.endTime).toLocaleString()}\nWinners: ${giveaway.numWinners}` +
+      (siteUrl ? `\nJoin: ${siteUrl}` : '')
+  );
 
   return json(200, { giveaway });
 };

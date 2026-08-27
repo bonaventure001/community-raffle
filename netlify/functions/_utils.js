@@ -66,6 +66,36 @@ function requireHost(event) {
   return Boolean(payload && payload.role === 'host');
 }
 
+// Checks a short-lived proof issued after a successful "Sign in with X" flow.
+// Returns { xUserId, xUsername } if valid, or null.
+function verifyXProof(token) {
+  const payload = verify(token);
+  if (!payload || payload.role !== 'x-verified' || !payload.xUserId) return null;
+  return { xUserId: payload.xUserId, xUsername: payload.xUsername };
+}
+
+// Best-effort Telegram announcement. Silently does nothing if not configured,
+// and never throws — a notification failure should never break the raffle.
+async function notifyTelegram(text) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: 'Markdown',
+        disable_web_page_preview: true,
+      }),
+    });
+  } catch {
+    // ignore — best effort only
+  }
+}
+
 function json(status, body) {
   return {
     statusCode: status,
@@ -103,6 +133,15 @@ async function finalizeIfNeeded(giveaway, entries) {
 
   const finalized = { ...giveaway, winners, finalizedAt: new Date().toISOString() };
   await giveawaysStore().setJSON(finalized.id, finalized);
+
+  const winnerList = winners.length
+    ? winners.map((w) => `@${w.xUsername}`).join(', ')
+    : '_no entries — nobody to draw from_';
+  const siteUrl = process.env.PUBLIC_SITE_URL;
+  await notifyTelegram(
+    `🏆 *${finalized.name}* has ended!\nWinners: ${winnerList}` + (siteUrl ? `\n${siteUrl}` : '')
+  );
+
   return finalized;
 }
 
@@ -112,6 +151,8 @@ module.exports = {
   sign,
   verify,
   requireHost,
+  verifyXProof,
+  notifyTelegram,
   json,
   shuffle,
   finalizeIfNeeded,

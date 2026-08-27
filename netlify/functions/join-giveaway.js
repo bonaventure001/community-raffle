@@ -1,4 +1,4 @@
-const { giveawaysStore, entriesStore, json } = require('./_utils');
+const { giveawaysStore, entriesStore, verifyXProof, json } = require('./_utils');
 
 // Loose but useful sanity check - catches empty/garbage input without
 // being strict about which chain the wallet address is on.
@@ -18,14 +18,17 @@ exports.handler = async (event) => {
   }
 
   const giveawayId = body.giveawayId;
-  const xUsername = (body.xUsername || '').trim().replace(/^@/, '');
   const walletAddress = (body.walletAddress || '').trim();
+  const verifiedToken = body.verifiedToken;
 
   if (!giveawayId) return json(400, { error: 'Missing giveaway' });
-  if (!xUsername) return json(400, { error: 'X username is required' });
+  if (!verifiedToken) return json(401, { error: 'Please verify with X first' });
   if (!walletAddress || !looksLikeWallet(walletAddress)) {
-    return json(400, { error: 'That wallet address doesn\'t look right' });
+    return json(400, { error: "That wallet address doesn't look right" });
   }
+
+  const proof = verifyXProof(verifiedToken);
+  if (!proof) return json(401, { error: 'Your X verification expired — please verify again' });
 
   const gStore = giveawaysStore();
   const giveaway = await gStore.get(giveawayId, { type: 'json' }).catch(() => null);
@@ -37,16 +40,21 @@ exports.handler = async (event) => {
   const eStore = entriesStore();
   const entries = (await eStore.get(giveawayId, { type: 'json' }).catch(() => null)) || [];
 
-  const existing = entries.find(
-    (e) => e.walletAddress.toLowerCase() === walletAddress.toLowerCase()
-  );
+  // One entry per real X account - this is the Sybil defense. Re-joining
+  // with the same X account just updates the wallet on file.
+  const existing = entries.find((e) => e.xUserId === proof.xUserId);
   if (existing) {
-    existing.xUsername = xUsername;
+    existing.walletAddress = walletAddress;
     existing.updatedAt = new Date().toISOString();
   } else {
-    entries.push({ xUsername, walletAddress, joinedAt: new Date().toISOString() });
+    entries.push({
+      xUserId: proof.xUserId,
+      xUsername: proof.xUsername,
+      walletAddress,
+      joinedAt: new Date().toISOString(),
+    });
   }
 
   await eStore.setJSON(giveawayId, entries);
-  return json(200, { ok: true, entryCount: entries.length });
+  return json(200, { ok: true, entryCount: entries.length, xUsername: proof.xUsername });
 };

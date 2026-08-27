@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Verifying…</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="wrap" style="max-width: 420px; text-align: center; padding-top: 20vh;">
+    <div class="brand" style="justify-content: center;"><span class="brand__mark"></span>Community Raffle</div>
+    <p id="status" style="color: var(--text-muted); margin-top: 20px;">Verifying your X account…</p>
+    <a id="back-link" href="/" style="display:none; color: var(--gold-dim);">Back to raffles</a>
+  </div>
+  <script>
+    (async function () {
+      const statusEl = document.getElementById('status');
+      const backLink = document.getElementById('back-link');
+
+      function fail(message) {
+        statusEl.textContent = message;
+        backLink.style.display = 'inline-block';
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+      const state = params.get('state');
+      const oauthError = params.get('error');
+
+      if (oauthError) {
+        fail('X sign-in was cancelled.');
+        return;
+      }
+      if (!code || !state) {
+        fail("Something went wrong — couldn't find a verification code.");
+        return;
+      }
+
+      let pending;
+      try {
+        pending = JSON.parse(sessionStorage.getItem('x_pkce') || 'null');
+      } catch {
+        pending = null;
+      }
+
+      if (!pending || pending.state !== state) {
+        fail('This verification link has expired. Please try joining again.');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/x-verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, codeVerifier: pending.codeVerifier }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Verification failed');
+
+        sessionStorage.removeItem('x_pkce');
+        sessionStorage.setItem(
+          `x_verified_${pending.giveawayId}`,
+          JSON.stringify({ token: data.token, xUsername: data.xUsername })
+        );
+        window.location.href = `/?join=${encodeURIComponent(pending.giveawayId)}`;
+      } catch (err) {
+        fail(err.message || 'Verification failed. Please try again.');
+      }
+    })();
+  </script>
+</body>
+</html>
