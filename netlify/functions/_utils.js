@@ -1,12 +1,22 @@
 const crypto = require('crypto');
 const { getStore } = require('@netlify/blobs');
 
+// Some Netlify projects don't auto-inject Blobs credentials into functions.
+// If BLOBS_SITE_ID / BLOBS_TOKEN are set, connect explicitly; otherwise fall
+// back to the automatic context Netlify normally provides.
+function storeConfig(name) {
+  if (process.env.BLOBS_SITE_ID && process.env.BLOBS_TOKEN) {
+    return { name, siteID: process.env.BLOBS_SITE_ID, token: process.env.BLOBS_TOKEN };
+  }
+  return name;
+}
+
 // Two stores: one for giveaway records, one for entry lists (keyed by giveaway id).
 function giveawaysStore() {
-  return getStore('giveaways');
+  return getStore(storeConfig('giveaways'));
 }
 function entriesStore() {
-  return getStore('entries');
+  return getStore(storeConfig('entries'));
 }
 
 function getSecret() {
