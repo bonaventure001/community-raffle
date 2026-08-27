@@ -1,0 +1,9 @@
+{
+  "name": "community-raffle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Host-only raffle/giveaway tool for a community, built for Netlify.",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

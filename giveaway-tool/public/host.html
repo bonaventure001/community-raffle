@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Host — Community Raffle</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .login-screen {
+      max-width: 380px;
+      margin: 14vh auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+    }
+    .login-screen h1 {
+      font-family: var(--font-display);
+      font-size: 20px;
+      margin: 0 0 4px;
+    }
+    .login-screen p.sub { color: var(--text-muted); font-size: 13px; margin: 0 0 20px; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+    .panel h2 {
+      font-family: var(--font-display);
+      font-size: 16px;
+      margin: 0 0 16px;
+    }
+    .form-row { display: grid; gap: 14px; grid-template-columns: 2fr 1fr 1fr; align-items: end; }
+    @media (max-width: 640px) { .form-row { grid-template-columns: 1fr; } }
+
+    table.data { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.data th, table.data td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    table.data th {
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    table.data td.mono { font-family: var(--font-mono); font-size: 12px; }
+    .row-link { background: none; border: none; color: var(--gold); cursor: pointer; font-family: inherit; font-size: 13px; padding: 0; text-decoration: underline; }
+
+    .detail-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+    .logout-link { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px; text-decoration: underline; font-family: inherit; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="site-header">
+      <div>
+        <div class="brand"><span class="brand__mark"></span>Community Raffle — Host</div>
+        <p>Create raffles and collect winner wallets. Only you can see this page's data.</p>
+      </div>
+      <button class="logout-link" id="logout-btn" hidden>Log out</button>
+    </header>
+
+    <div id="login-screen" class="login-screen">
+      <h1>Host access</h1>
+      <p class="sub">Enter the host password to continue.</p>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" />
+      </div>
+      <div id="login-msg"></div>
+      <button class="btn btn--primary" id="login-btn" style="width:100%; margin-top: 6px;">Log in</button>
+    </div>
+
+    <div id="dashboard" hidden></div>
+  </div>
+
+  <div id="modal-root"></div>
+
+  <script src="/host.js"></script>
+</body>
+</html>
